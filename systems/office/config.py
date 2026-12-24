@@ -8,11 +8,11 @@
    一次上传数据（Tab2），同一批数据会分别粘进每个已上传模板的对应分表，
    各自重算 / 出文字 / 出截图 / 下载。当前两个模板位：
      · main   = 示例重点指标点评表（点评表A / 点评表B / 点评表C）
-     · rgb100 = 活动B（用户 从主模板里独立出去的单表）
+     · rgb100 = 活动B（从主模板独立出去的单独表）
    主模板的「活动B」sheet 与「活动A」sheet 都已不再要求存在，
    多出来的表不会报错，只是不参与点检。
 
-按 10 月新模板整体更新过列位，改动集中在：
+按当前模板整体更新过列位，改动集中在：
   - data_mappings 五个源全部按「模板维度列之后」校准写入区间（见下方注释）
   - 「数据源4」源表已改名「数据源4」
   - 点评表A全表从 AZ 列(52) 缩到 AU 列(47)，产品A/产品B 等完成率列位全变
@@ -43,7 +43,7 @@ CONFIG = {
     # 结果存档根目录（两个模板共用）
     'save_root': SAVE_ROOT,
     # 暂停的点检文字段（按各模板 text_gen 返回的键名匹配）。
-    # 用户要求「暂停活动A任务的点检功能」：
+    # 「暂停活动A任务的点检功能」：
     # 文字段在这里停，排序 / 截图各自看对应配置条目的 'enabled': False。
     # 恢复：把 '活动A点评' 从列表里删掉（三处要一起恢复）。
     'paused_text_sections': ['活动A点评'],
@@ -99,7 +99,7 @@ CONFIG = {
             'data_mappings': {
                 '数据源1': {'sheet': '数据源1', 'start_col': 'J', 'end_col': 'AN', 'start_row': 2, 'required': True, 'note': ''},
                 '数据源2': {'sheet': '数据源2', 'start_col': 'I', 'end_col': 'ED', 'start_row': 2, 'required': True, 'note': ''},
-                # 用户要求停用 1003（数据源不再需要）。配置整条保留，
+                # 停用 1003（数据源不再需要）。配置整条保留，
                 # 只加 'enabled': False —— 前端上传位 / 合并 / 未上传检查都会跳过它。
                 # 需要恢复时删掉 enabled 这行即可。
                 '1003': {'sheet': '数据源2', 'start_col': 'I', 'end_col': 'ED', 'start_row': 2,
@@ -129,13 +129,13 @@ CONFIG = {
                 {'sheet': '点评表C', 'start_row': 14, 'end_row': 19, 'column': 'F'},
                 # 活动A：按 D 列（全品类达成率）降序，行 4~8 共 5 家办事处
                 # （行 9 示例部门A、行 10 其它、行 11~19 渠道明细不参与排序）
-                # ⚠️ 用户要求「暂停活动A任务的点检功能」→ enabled False 即跳过排序；
+                # ⚠️ 暂停「活动A任务」的点检 → enabled False 即跳过排序；
                 #    文字段与截图分别见 paused_text_sections / screenshot_tables 里的 enabled 标记。
                 #    恢复：把这一行的 enabled 改成 True（或删掉 enabled 键）。
                 {'sheet': '活动A', 'start_row': 4, 'end_row': 8, 'column': 'D', 'enabled': False},
             ],
             'download_name_tpl': '{year}年{month}月{day}日示例重点指标点评表.xlsx',
-            # 截图配置：默认只出 PNG，不再产出「结果截图文档.xlsx」（用户要求）
+            # 截图配置：默认只出 PNG，不再产出「结果截图文档.xlsx」
             'screenshot_tables': {
                 # 输出目录：桌面（PNG 落在下面的 image_dir_tpl 子文件夹里）
                 'out_dir': DESKTOP_DIR,
@@ -162,7 +162,7 @@ CONFIG = {
                     #   产品D P:S(S=完成率)  产品B T:W(W)  产品C X:AA(AA)  品类X AB:AE(AE)
                     #   产品E AF:AI(AI)  产品H规格A销售额 AJ:AM(AL)
                     #   产品F AN:AQ(AP)      产品H销售额 AR:AU(AT)
-                    # 用户重排拆法，共 3 张（A 列固定最左）：
+                    # 拆法共 3 张（A 列固定最左）：
                     #   第 1 张 = 产品A B:O
                     #   第 2 张 = 产品D P:S + 产品B T:W + 产品C X:AA + 产品E AF:AI
                     #            （夹在中间的「品类X」AB:AE 不保留）
@@ -185,7 +185,7 @@ CONFIG = {
                     {'sheet': '点评表A_全表', 'source_sheet': '点评表A',
                      'range': 'A1:AU18', 'theme': '点评表A_全表'},
                     # S/A/B 组：点评表B按分组筛选后的内容（表头 A1:S3 + 筛选数据行）
-                    # 用户要求扩到 A~S 列（原 A~P）：把 Q 产品C任务 / R 完成 / S 产品C完成率
+                    # 扩到 A~S 列（原 A~P）：把 Q 产品C任务 / R 完成 / S 产品C完成率
                     # 三列纳入截图；T「是否促销」及之后的列仍不进图。
                     # 由 A~U 收到 A~P（P=产品B 预激励，Q 起销售额相关列不进图）。
                     # ⚠️ 第 1 行是 A1:U1 整行合并、选区只到 P 会触发 Excel「无法对合并单元格执行
@@ -196,10 +196,10 @@ CONFIG = {
                     {'sheet': 'S组', 'source_sheet': '点评表B', 'header_range': 'A1:S3', 'filter_col': 'C', 'groups': ['S'], 'theme': 'S组'},
                     {'sheet': 'A组', 'source_sheet': '点评表B', 'header_range': 'A1:S3', 'filter_col': 'C', 'groups': ['A'], 'theme': 'A组'},
                     {'sheet': 'B组', 'source_sheet': '点评表B', 'header_range': 'A1:S3', 'filter_col': 'C', 'groups': ['B'], 'theme': 'B组'},
-                    # 点评表C：用户要求从 A1:I20 扩到 A1:I31（多覆盖 11 行明细）
+                    # 点评表C：从 A1:I20 扩到 A1:I31（多覆盖 11 行明细）
                     {'sheet': '点评表C', 'source_sheet': '点评表C', 'range': 'A1:I31', 'theme': '点评表C'},
                     # 活动A：新增。A1:P19 = 标题 + 表头 + 合计 + 6 家办事处 + 其它 + 渠道明细 9 行
-                    # （用户要求截到 P 列即可：表内实际内容到 P「达成率」结束，Q 列是空白残留）
+                    # （截到 P 列即可：表内实际内容到 P「达成率」结束，Q 列是空白残留）
                     # ⚠️ 暂停：enabled False → 这张图不再生成（其余 8 张照常）
                     {'sheet': '活动A', 'source_sheet': '活动A', 'range': 'A1:P19',
                      'theme': '活动A', 'enabled': False},
@@ -208,7 +208,7 @@ CONFIG = {
         },
 
         # ---------------- ② 活动B（从主模板独立出来） ----------------
-        # 用户自己维护的独立工作簿：sheet = 点评表D / 数据源1示例月 / 数据源2示例月 / 口径B / 产品B型号 / 对应表
+        # 独立维护的工作簿：sheet = 点评表D / 数据源1示例月 / 数据源2示例月 / 口径B / 产品B型号 / 对应表
         # 结构要点（用真实报表逐列对照确认）：
         #   点评     R1 标题(A1:F1 合并) / R2 表头 / R3 合计 / R4~R14 十一家
         #            A办事处 B办事处整体任务 C口径B D完成率 E口径A F完成率
@@ -244,7 +244,7 @@ CONFIG = {
                 'image_dir_tpl': SHOT_DIR_TPL,
                 'image_tpl': '{theme}.png',
                 'tables': [
-                    # A1:F14 = 标题 + 表头 + 合计 + 11 行（用户确认截到 F 列即可：
+                    # A1:F14 = 标题 + 表头 + 合计 + 11 行（截到 F 列即可：
                     # G/H 是「当月口径B预测/预测完成率」，L 是辅助取数，都不进图）
                     {'sheet': '点评表D', 'source_sheet': '点评表D', 'range': 'A1:F14', 'theme': '活动B'},
                 ],

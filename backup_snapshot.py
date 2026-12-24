@@ -1,4 +1,4 @@
-# -*- coding: utf-8 -*-
+﻿# -*- coding: utf-8 -*-
 """
 创建项目修改前快照：把当前代码备份到 backup/<时间戳>/ 目录。
 用法：双击「备份快照.bat」或执行 python backup_snapshot.py
@@ -17,15 +17,11 @@ IGNORE_DIRS = {
     '__pycache__',      # 字节码缓存
     'logs',             # 运行日志
     'backup',           # 备份自身，避免套娃
-    'store_profile',    # 浏览器持久会话（体积大且含登录态）
     'node_modules',
     '.git',
     '.workbuddy',
-    'legacy', 'results', 'saved_results',
 }
 
-# 跳过含明文账号密码的文件（不把凭据复制进快照，恢复后重新填写即可）
-IGNORE_FILES = {'accounts.json'}
 
 # 要备份的目录
 DIRS = ['common', 'systems', 'frontend']
@@ -41,7 +37,7 @@ def main():
 
     def ignore(directory, names):
         return [n for n in names
-                if n in IGNORE_DIRS or n in IGNORE_FILES or n.endswith('.pyc')]
+                if n in IGNORE_DIRS or n.endswith('.pyc')]
 
     for d in DIRS:
         src = os.path.join(ROOT, d)

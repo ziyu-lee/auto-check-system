@@ -1,4 +1,4 @@
-"""
+﻿"""
 Excel 操作的跨进程互斥锁。
 
 背景：xlwings 依赖本机的 Excel 实例，同一时刻只应有一次 Excel 自动化操作。
@@ -63,7 +63,7 @@ class CrossProcessLock:
     """
 
     def __init__(self, name='xl', timeout=900, poll=0.5):
-        self._path = os.path.join(tempfile.gettempdir(), f'autodianjian_{name}.lock')
+        self._path = os.path.join(tempfile.gettempdir(), f'auto_check_{name}.lock')
         self._timeout = timeout
         self._poll = poll
         self._local = _local_lock(name)

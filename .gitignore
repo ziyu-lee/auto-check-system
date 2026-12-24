@@ -1,6 +1,4 @@
-# 真实凭据（永远不要提交）
-accounts.json
-# config_*.json 为模板配置，可上传；填入真实账号密码后请勿提交
+﻿# 凭据文件（永远不要提交）
 *.env
 .env.*
 
@@ -18,7 +16,6 @@ accounts.json
 !examples/
 !examples/**
 !examples/**/*.xlsx
-**/store_profile/
 **/_*.txt
 
 # Python / 编辑器

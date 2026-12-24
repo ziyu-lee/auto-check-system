@@ -673,9 +673,6 @@ async function checkSaveWarning() {
     }
 }
 
-// ==================== 在线编辑（移除） ====================
-// 原 Handsontable 编辑页整体删除，配套后端 /api/sheet_names、/api/sheet_data、
-// /api/update_cells 一并下线。要恢复请从 backup/ 下对应快照取回。
 
 // 暴露全局函数
 window.switchTab = switchTab;

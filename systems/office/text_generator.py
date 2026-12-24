@@ -62,7 +62,7 @@ def generate_office_review(wb):
     today = get_report_date()
     date_str = f"{today.month}月{today.day}日"
     lines.append(f"【{date_str}重点指标战报】")
-    # 10 月新模板列位（该表从 AZ 列 52 列缩到 AU 列 47 列，产品分组重排）：
+    # 当前模板列位（该表从 AZ 列 52 列缩到 AU 列 47 列，产品分组重排）：
     #   产品A B:O（B产品A收入 C达成 D完成率 / E产品A销额 F达成 G完成率 /
     #               H产品G收入 I达成 J完成率 / K产品G销额 L达成 M完成率 /
     #               N总体收入完成率 O总体销售额完成率）
@@ -129,7 +129,7 @@ def generate_promotion_review(wb):
     #   M=产品B任务 N=完成 O=完成率 P=预激励
     #   Q=产品C任务 R=完成 S=完成率      ← 新增产品C点评（原销售额 Q~U 已撤）
     #   T=是否促销
-    # ⚠️ 用户要求「点评表B的销售额生成功能去除」：Q~U 的销售额块已不再读；
+    # ⚠️ 点评表B 不再生成销售额：Q~U 的销售额块已不再读；
     #    模板把这段换成了产品C Q:S，现按原产品A/产品B 逻辑加回产品C点评。
     laser_count = safe_value(ws['G3'])
     laser_rate = rate_display(safe_value(ws['H3']))
@@ -145,7 +145,7 @@ def generate_promotion_review(wb):
     )
 
     # ---- 按组收集门店完成率（第 4 行起）----
-    # 10 月新模板只有 S/A/B 三组（C 组兜底保留，无门店时该组自动跳过不输出）
+    # 当前模板只有 S/A/B 三组（C 组兜底保留，无门店时该组自动跳过不输出）
     groups = {'S组': ['S'], 'A组': ['A'], 'B组': ['B'], 'C组': ['C']}
     group_stores = {g: [] for g in groups}
     for r in range(4, ws.max_row + 1):
@@ -179,11 +179,11 @@ def generate_promotion_review(wb):
         rgb_part = _promotion_product_part(stores, 'rgb', '产品B')
         if rgb_part:
             parts.append(rgb_part)
-        # 产品C 按用户要求加回（与产品A/产品B 同一套 _promotion_product_part 逻辑）
+        # 产品C（与产品A/产品B 同一套 _promotion_product_part 逻辑）
         guimi_part = _promotion_product_part(stores, 'guimi', '产品C')
         if guimi_part:
             parts.append(guimi_part)
-        # 销售额那段（_promotion_product_part(stores, 'sale', '销售额')）已按用户要求取消（）
+        # 销售额那段（_promotion_product_part(stores, 'sale', '销售额')）已取消
         if parts:
             lines.append(f"【{gname}】{'；'.join(parts)}；")
 
@@ -285,9 +285,9 @@ def _rank_top_bottom(ws, rows, col, name_col='A'):
 
 
 def generate_rgb_100_review(wb):
-    """活动B：读独立模板的「点评表D」表（用户独立出来的新表）。
+    """活动B：读独立模板的「点评表D」表。
 
-    表结构（10 月版主模板里的旧 产品B 表已废弃，这里以新表为准）：
+    表结构（旧版主模板里的 产品B 表已废弃，这里以新表为准）：
       R1 标题（A1:F1 合并）
       R2 表头：A办事处 B办事处整体任务 C口径B D完成率 E口径A F完成率
               （G 当月口径B预测 / H 预测完成率 / L 区间口径A 均不参与点评）
@@ -338,13 +338,13 @@ def generate_double11_review(wb):
       R4~R8 五家办事处（取数范围）| R9 示例部门A | R10 其它（全 '-'）| R11~R19 渠道明细
     开篇读合计行 D3（整体达成率）；四个维度取 4~8 行按达成率降序，输出前二、后二。
 
-    ⚠️ 两条口径（用户确认）：
+    ⚠️ 两条口径：
       1) **取数范围均不包含「示例部门A」**（第 9 行），四个维度一视同仁。
          该口径只作用于取数，**文字里不再标注**「（不包含示例部门A）」
-         （用户要求删除该字样，取数范围不变）；
+         （该字样不再输出，取数范围不变）；
       2) 维度与表头的对应关系：样本里的「产品H」↔ 表头「电视」(G 列)——
          表里没有「产品H」列，用「产品G」(M 列) 对不上样本的前二/后二，
-         用「电视」则完全吻合（用户已确认此理解）；「产品I」↔「产品I」(P 列)。
+         用「电视」则完全吻合；「产品I」↔「产品I」(P 列)。
          「产品G」(M 列) 未纳入点评。
     """
     if '活动A' not in wb.sheetnames:

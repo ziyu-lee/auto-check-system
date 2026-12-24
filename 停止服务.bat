@@ -9,7 +9,7 @@ echo.
 "python" launcher.py stop
 echo.
 echo 如果文件夹仍被占用，请同时关闭：
-echo   1. 资源管理器中打开的「autodianjian」目录窗口
+echo   1. 资源管理器中打开的项目根目录窗口
 echo   2. 停在项目目录里的终端 / 命令行窗口
 echo   3. VS Code 等编辑器
 pause

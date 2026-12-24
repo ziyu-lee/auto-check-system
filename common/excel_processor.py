@@ -311,7 +311,7 @@ def replace_columns_batch(target_path, tasks):
 
     ⚠️ 模板**含外部链接**时 openpyxl 保存可能把文件写坏（事故：它会把
     workbook.rels 里写法不规范的外部链接关系丢掉、却仍保留公式对它的引用 → 悬空引用
-    → Excel 拒绝打开）。按用户要求默认视作"无外部链接"，这种情况只告警、不阻断。
+    → Excel 拒绝打开）。默认视作"无外部链接"，这种情况只告警、不阻断。
 
     :param tasks: [(data_file, sheet_name, start_col_letter, end_col_letter[, start_row]), ...]
                   start_row：数据写到目标表的起始行，缺省 1。
@@ -320,7 +320,7 @@ def replace_columns_batch(target_path, tasks):
     :return: 每个任务写入的行数列表（顺序与 tasks 一致）
     """
     if _has_external_links(target_path):
-        # 按用户要求，默认视作"没有外部链接"：这里只告警、不阻断流程。
+        # 默认视作"没有外部链接"：这里只告警、不阻断流程。
         # 那次带外部链接的模板，openpyxl 保存后 Excel 打不开，属偶发情况；
         # 真遇到打不开时，按下面提示在 Excel 里断开链接再重新上传即可。
         print('[replace] 警告：模板含外部链接，写回后 Excel 可能打不开。'

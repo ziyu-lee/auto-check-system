@@ -1,4 +1,4 @@
-/* ===== 全局 ===== */
+﻿/* ===== 全局 ===== */
 * {
     margin: 0;
     padding: 0;
@@ -111,10 +111,6 @@ body {
 }
 .tab-pane.active {
     display: block;
-}
-/* 在线编辑分页用纵向 flex，让表格填满剩余高度 */
-#tab4.active {
-    display: flex;
 }
 @keyframes fadeIn {
     from { opacity: 0; transform: translateY(6px); }
@@ -243,8 +239,6 @@ button.secondary {
     color: #1e2a3a;
     box-shadow: 0 2px 6px rgba(0,0,0,0.03);
 }
-
-/* ===== 在线编辑工具栏（功能移除，样式一并删除） ===== */
 
 /* ===== 响应式 ===== */
 @media (max-width: 900px) {
