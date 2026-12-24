@@ -66,7 +66,7 @@ def generate_office_review(wb):
     #   产品A B:O（B产品A收入 C达成 D完成率 / E产品A销额 F达成 G完成率 /
     #               H产品G收入 I达成 J完成率 / K产品G销额 L达成 M完成率 /
     #               N总体收入完成率 O总体销售额完成率）
-    #   产品D P:S(S)  产品B T:W(W)  产品C X:AA(AA)  新品类 AB:AE(AE)
+    #   产品D P:S(S)  产品B T:W(W)  产品C X:AA(AA)  品类X AB:AE(AE)
     #   产品E AF:AI(AI)  产品H规格A销售额 AJ:AM(AL)  产品F AN:AQ(AP)  产品H销售额 AR:AU(AT)
     # 开篇：产品A完成率取 N4（总体收入完成率），产品B 完成率取 W4
     laser_rate = format_percent(safe_value(ws['N4']))
@@ -74,8 +74,8 @@ def generate_office_review(wb):
     lines.append(f"截止{date_str}，产品A完成率{laser_rate}，产品B完成率{rgb_rate}。")
 
     # 各品类「完成率」所在列（模板：产品G已并入「产品A」，故由 7 个维度降为 6 个；
-    # 表里的「新品类」AB:AE 未纳入点评，如需要加 ('AE','新品类') 即可）
-    # 办事处数据行固定取第 5~11 行（第4行为全渠道合计，第12行起为其它口径合计）
+    # 表里的「品类X」AB:AE 未纳入点评，如需要加 ('AE','品类X') 即可）
+    # 办事处数据行固定取第 5~11 行（第4行为总体合计，第12行起为其它口径合计）
     product_config = [('D','产品A'),('S','产品D'),('W','产品B'),
                       ('AA','产品C'),('AI','产品E'),('AP','产品F')]
     for col, label in product_config:

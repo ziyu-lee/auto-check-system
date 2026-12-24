@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>自动点检系统 · 项目文档</title>
+<title>自动点检系统 · 项目介绍</title>
 <style>
  :root{
  --bg:#f7f8fa; --card:#ffffff; --line:#e5e8ec;
@@ -61,7 +61,7 @@
 <div class="wrap">
 
 <header class="hero">
- <h1>自动点检系统（autodianjian）</h1>
+ <h1>自动点检系统</h1>
  <p>把示例品牌办事处的 Excel 报表流程自动化：合并数据源 → Excel 重算公式 → 生成点评文字 → 归档存档（含截图导出）。</p>
  <div class="badges">
  <span class="badge">多后端 + 单前端</span>
@@ -85,6 +85,15 @@
  <li><a href="#convention">项目约定</a></li>
  <li><a href="#pits">已知坑与经验</a></li>
  </ol>
+</div>
+
+<div class="card" id="quickstart">
+ <p><strong>快速开始</strong></p>
+ <pre><code>pip install -r requirements.txt
+python launcher.py start     # 启动前后端，浏览器打开 http://127.0.0.1:5000
+python launcher.py stop      # 停止并清理残留的 Excel 进程</code></pre>
+ <p class="muted">运行需要 Windows + 本机 Microsoft Excel（公式重算与截图依赖 COM）。
+ 仓库自带 <code>examples/</code> 模板与数据，照 <code>examples/README.md</code> 的步骤即可跑通「上传模板 → 上传数据 → 一键点检 → 下载结果」整条链路。</p>
 </div>
 
 <h2 id="arch">1. 整体架构</h2>
@@ -244,7 +253,7 @@
  <p class="muted">共 5 条规则，<strong>「活动A」这条配了 <code>'enabled': False</code>，实际生效 4 条</strong>（文字段、截图也同步暂停）。恢复时把那条的 <code>enabled</code> 去掉，同时把 <code>paused_text_sections</code> 清空、截图条目的 <code>enabled</code> 去掉 —— 三处要一起恢复。</p>
  <p class="muted"><strong>产品B 模板位（rgb100）不排序（<code>sort_rules: []</code>）</strong>：它的合计行写死了区间 —— <code>E3=SUM(E4:E12)</code>、<code>L3=SUM(L4:L15)</code>，一旦把 4~14 行整体排序，「零售渠道A / 事业部A」会被换进 4~12 区间，合计当场变数。要排序得先改模板的合计公式。原主模板那条「活动B 按 D 列 4~10」已随表独立而删除。</p>
  <p class="muted">其它分表要么不排序，要么 A 列是带合并单元格的分组列 —— Excel 对含合并单元格的区域排序必抛 <code>DISP_E_EXCEPTION</code>。</p>
- <p class="muted">边界行一律不参与排序：点评表A的行 4（全渠道合计）与行 12 起（其它口径）；活动A的行 9（示例部门A）、行 10（其它）、行 11~19（渠道明细）。排序区间内不能有合并单元格，这几张表的合并单元格都在第 1~2 行标题上，区间从第 4/5 行起，安全。</p>
+ <p class="muted">边界行一律不参与排序：点评表A的行 4（总体合计）与行 12 起（其它口径）；活动A的行 9（示例部门A）、行 10（其它）、行 11~19（渠道明细）。排序区间内不能有合并单元格，这几张表的合并单元格都在第 1~2 行标题上，区间从第 4/5 行起，安全。</p>
 </div>
 
 <h2 id="textgen">6. 文字生成规则详解（当前 3 段，分属两个模板）</h2>
@@ -280,7 +289,7 @@
 
 <h3>6.3 活动B战报</h3>
 <div class="card">
- <p>读独立工作簿的「点评表D」表（该表 2026-由用户从主模板拆出单独维护，<strong>列序与旧表不同</strong>）：</p>
+ <p>读独立工作簿的「点评表D」表（该表从主模板拆出单独维护，<strong>列序与旧表不同</strong>）：</p>
  <table>
  <tr><th>位置</th><th>含义</th></tr>
  <tr><td><code>A</code></td><td>办事处（11 行：7 个办事处 + 示例品牌电视 / 渠道A / 零售渠道A / 事业部A）</td></tr>
@@ -320,21 +329,21 @@
 <div class="card">
  <p>点「③ 生成截图」（或一键点检、下载）时，<code>export_screenshot_tables</code> 在桌面生成
  <strong>9 张 PNG</strong>：主表 <strong>8 张</strong> + 产品B 表 <strong>1 张</strong>，都在 <code>桌面\X年X月X日示例截图\</code>，按主题命名。<br>
- <strong>不再产出「结果截图文档.xlsx」</strong>（用户要求）：那份 xlsx 只是渲染 PNG 用的中间产物，
+ <strong>不再产出「结果截图文档.xlsx」</strong>：那份 xlsx 只是渲染 PNG 用的中间产物，
  现在写到系统临时目录，图片出完连目录一起删掉。需要留文档时在 <code>config.py</code> 的
  <code>screenshot_tables</code> 里加 <code>'keep_doc': True</code> 即可恢复。
  <strong>另外 ②③④ 不再要求先合并</strong>：没有结果文件时后端自动把当前模板复制成 result.xlsx 再用。</p>
  <table>
  <tr><th>表</th><th>来源 / 筛选方式</th><th>PNG 主题名</th></tr>
  <tr><td>点评表A_产品A</td><td>点评表A split 拆表（keep <code>A</code> + <code>B:O</code> = 产品A，含产品G）</td><td>点评表A_产品A.png</td></tr>
- <tr><td>点评表A_产品D产品B产品C规格A</td><td>点评表A split 拆表（keep <code>A</code> + <code>P:S</code> + <code>T:W</code> + <code>X:AA</code> + <code>AF:AI</code> = 产品D + 产品B + 产品C + 产品E；夹在中间的「新品类」<code>AB:AE</code> 不保留）</td><td>点评表A_产品D产品B产品C规格A.png</td></tr>
+ <tr><td>点评表A_产品D产品B产品C规格A</td><td>点评表A split 拆表（keep <code>A</code> + <code>P:S</code> + <code>T:W</code> + <code>X:AA</code> + <code>AF:AI</code> = 产品D + 产品B + 产品C + 产品E；夹在中间的「品类X」<code>AB:AE</code> 不保留）</td><td>点评表A_产品D产品B产品C规格A.png</td></tr>
  <tr><td>点评表A_产品H规格A销售额销量</td><td>点评表A split 拆表（keep <code>A</code> + <code>AJ:AU</code> = 产品H规格A销售额 + 产品F + 产品H销售额）</td><td>点评表A_产品H规格A销售额销量.png</td></tr>
  <tr><td>点评表A_全表</td><td>点评表A整表全内容，直接复制 <code>A1:AU18</code>（标题行 + 表头行 + 7 家办事处 + 合计行，含全部 47 列，不拆列）</td><td>点评表A_全表.png</td></tr>
- <tr><td>S组</td><td>点评表B，表头 <code>A1:S3</code> + C 列 = S（<strong>2026-由 A:P 扩到 A:S</strong>，Q~S 产品C任务/完成/完成率进图；T「是否促销」及之后不进图。由 A:U 收到 A:P；隐藏列 B 门店编码、E 销售人员不进图）</td><td>S组.png</td></tr>
+ <tr><td>S组</td><td>点评表B，表头 <code>A1:S3</code> + C 列 = S（<strong>表头取 A1:S3</strong>，Q~S 产品C任务/完成/完成率进图；T「是否促销」及之后不进图；隐藏列 B 门店编码、E 销售人员不进图）</td><td>S组.png</td></tr>
  <tr><td>A组</td><td>点评表B，表头 <code>A1:S3</code> + C 列 = A</td><td>A组.png</td></tr>
  <tr><td>B组</td><td>点评表B，表头 <code>A1:S3</code> + C 列 = B</td><td>B组.png</td></tr>
- <tr><td>点评表C</td><td>点评表C，直接复制 <code>A1:I31</code>（产品A / 产品B / 产品C 三个板块，2026-由 I20 扩到 I31）</td><td>点评表C.png</td></tr>
- <tr><td>活动B</td><td><strong>产品B 模板位（rgb100）</strong>的「点评表D」表，直接复制 <code>A1:F14</code>（标题 + 表头 + 合计 + 11 行；G/H 的预测列与 L 辅助列不进图， 用户确认）</td><td>活动B.png</td></tr>
+ <tr><td>点评表C</td><td>点评表C，直接复制 <code>A1:I31</code>（产品A / 产品B / 产品C 三个板块）</td><td>点评表C.png</td></tr>
+ <tr><td>活动B</td><td><strong>产品B 模板位（rgb100）</strong>的「点评表D」表，直接复制 <code>A1:F14</code>（标题 + 表头 + 合计 + 11 行；G/H 的预测列与 L 辅助列不进图）</td><td>活动B.png</td></tr>
  <tr><td>活动A <strong>（已暂停，不出图）</strong></td><td>活动A，直接复制 <code>A1:P19</code>（表内实际内容到 P「达成率」结束，Q 列是空白残留，不截）。<strong>该条目配 <code>'enabled': False</code>，不再生成这张 PNG</strong></td><td>活动A.png</td></tr>
  </table>
  <div class="callout info"><span class="t">为什么要走 Excel 复制粘贴而非 openpyxl 逐格复制？</span>
@@ -349,7 +358,7 @@
  <div class="callout warn"><span class="t">模板带「筛选生效」会让截图整批失败</span>
  报错固定是 <code>无法对合并单元格执行此操作</code>（xlmain11.chm）。<strong>原因</strong>：模板某张表带着
  <code>AutoFilter</code> 且处于「已筛选」状态（<code>FilterMode = True</code>，下拉箭头显示成漏斗）时，
- Excel 会拒绝复制任何<strong>含合并单元格</strong>的区域 —— 哪怕一列都没被筛掉。当时「点评表B」的
+ Excel 会拒绝复制任何<strong>含合并单元格</strong>的区域 —— 哪怕一列都没被筛掉。「点评表B」的
  <code>D</code> 列（门店名称）被筛成 8 家示例门店体系门店（区域 <code>A2:W88</code>），于是 S/A/B 三组表头
  <code>A1:U3</code> 一复制就失败，10 张图全挂。<strong>代码侧已自动兜底</strong>：复制前先
  <code>_xl_disable_filter</code> 关掉源表筛选（源表只读、不回存，磁盘文件不动），并先把隐藏行快照下来，
@@ -365,7 +374,7 @@
  日志里那句 <code>printer 外观失败，回退 to_png</code> 属正常；若两者都不成，会自动切可见窗口重截一次。</div>
  <div class="callout info"><span class="t">新增强：split 拆表 / sort_col 降序 / 合计行沿用 / 列宽补救</span>
  <ul>
- <li><strong>split 拆表</strong>：点评表A这张最宽表（模板为 AU 列、18 行）按产品列拆成 3 张子表（<code>产品A / 产品D产品B产品C规格A / 产品H规格A销售额销量</code>），每张只保留 A 列办事处 + 对应产品列块，避免单图过宽不便阅读；由 <code>_xl_copy_split</code> / <code>_expand_cols</code> 实现，删列后重合并标题行与「办事处」表头。keep 支持<b>多段非连续区间</b>（如第 2 张的 <code>['A','P:S','T:W','X:AA','AF:AI']</code>，夹在中间不保留的「新品类」AB:AE 会被自然跳过）与开放区间（如 <code>'AJ:'</code>，由 <code>_xl_last_header_col</code> 按第 3 行表头最后一列展开），模板右侧增删列时无需改配置。</li>
+ <li><strong>split 拆表</strong>：点评表A这张最宽表（模板为 AU 列、18 行）按产品列拆成 3 张子表（<code>产品A / 产品D产品B产品C规格A / 产品H规格A销售额销量</code>），每张只保留 A 列办事处 + 对应产品列块，避免单图过宽不便阅读；由 <code>_xl_copy_split</code> / <code>_expand_cols</code> 实现，删列后重合并标题行与「办事处」表头。keep 支持<b>多段非连续区间</b>（如第 2 张的 <code>['A','P:S','T:W','X:AA','AF:AI']</code>，夹在中间不保留的「品类X」AB:AE 会被自然跳过）与开放区间（如 <code>'AJ:'</code>，由 <code>_xl_last_header_col</code> 按第 3 行表头最后一列展开），模板右侧增删列时无需改配置。</li>
  <li><strong>sort_col 降序</strong>：S/A/B 组筛选表在写入时按完成率列（默认 H）降序，门店完成率高的排前；可在 config 的 tpl 用 <code>sort_col</code> 覆盖默认列。</li>
  <li><strong>合计行沿用</strong>：点评表B行 3 的总合计行（产品A/产品B 合计数），跨簿复制会因公式未重算落 0，改成从源表读回真实计算值写回，不按分组重算。</li>
  <li><strong>列宽补救</strong>：xlwings 存的 xlsx 不会为 <code>col_dimensions</code> 缺失的列写入 <code>&lt;col&gt;</code> 条目，再次打开时这些列按 <code>StandardWidth</code> 渲染导致整张表横向拉宽、截图右侧出现大片空白。在 xlwings save 后用 openpyxl 二次回写真实 API 列宽 + <code>StandardWidth</code>（<code>col_widths / std_widths</code> 在第一次 open 时预收集），PNG 渲染也用第二个 Excel 实例重新打开 out_path，让补救列宽生效。</li>
@@ -400,7 +409,7 @@
  <li><strong>每系统 uploads 三件套</strong>：<code>template_master.xlsx</code>（原始）→ <code>working.xlsx</code>（工作副本）→ <code>result.xlsx</code>（产出）。启动时清 <code>data_*.xlsx</code>。</li>
  <li><strong>点检文字段落顺序重要</strong>：后端 <code>JSON_SORT_KEYS=False</code> + 前端 <code>preferredFirst=['点评表A']</code>，改动勿破坏。</li>
  <li><strong>完成率双格式兼容</strong>：&gt;2 视为百分数，否则当小数倍数（×100）。</li>
- <li><strong>代码风格</strong>：受 <code>.clinerules/token-diet.md</code> 约束——注释只写「为什么」，回复精简。</li>
+ <li><strong>代码风格</strong>：注释只写「为什么」，不写冗余描述。</li>
  <li><strong>改代码前</strong>可跑 <code>备份快照.bat</code>（<code>backup_snapshot.py</code> → <code>backup/&lt;时间戳&gt;/</code>，跳过 uploads/logs/backup/legacy）。</li>
  </ul>
 </div>
@@ -411,6 +420,9 @@
  <li><strong>xlwings 单实例独占</strong>：重算用全局 <code>_RECALC_LOCK</code> 串行化；导出截图用 <code>_XL_LOCK</code>。</li>
  </ul>
 </div>
+
+<hr style="border:none;border-top:1px solid var(--line);margin:48px 0 14px">
+<p class="muted" style="text-align:center">自动点检系统 · Excel 报表自动化点检工具</p>
 
 </div>
 </body>
