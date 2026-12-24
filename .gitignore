@@ -1,0 +1,37 @@
+# 真实凭据（永远不要提交）
+accounts.json
+# config_*.json 为模板配置，可上传；填入真实账号密码后请勿提交
+*.env
+.env.*
+
+# 运行产物 / 业务数据
+**/uploads/
+**/logs/
+**/result*.xlsx
+**/working*.xlsx
+**/template*.xlsx
+**/*.xlsx
+**/*.xls
+**/*.xlsm
+**/texts_cache.json
+# 例外：examples/ 下的示例模板与数据需要随仓库提交（放在忽略规则之后才生效）
+!examples/
+!examples/**
+!examples/**/*.xlsx
+**/store_profile/
+**/_*.txt
+
+# Python / 编辑器
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.idea/
+.vscode/
+.DS_Store
+
+# 备份与临时文件
+**/*.bak
+**/*.old
+**/*.dmp
+_tmp_*

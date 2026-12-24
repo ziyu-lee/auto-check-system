@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>自动点检系统</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="app-wrapper">
+        <!-- 左侧侧边栏：系统列表（由 /api/systems 动态渲染） -->
+        <aside class="sidebar">
+            <div class="sidebar-brand">📊 点检系统</div>
+            <ul class="sidebar-menu" id="systemMenu"></ul>
+        </aside>
+
+        <!-- 主内容区 -->
+        <main class="main-content">
+            <div class="system-title" id="systemTitle">请选择系统</div>
+            <div class="tab-bar">
+                <button class="tab-btn active" data-tab="tab1">① 上传模板</button>
+                <button class="tab-btn" data-tab="tab2">② 上传数据</button>
+                <button class="tab-btn" data-tab="tab3">③ 生成文字</button>
+            </div>
+
+            <div class="tab-content">
+                <!-- Tab1: 上传模板（按后端 /api/config 的 templates 动态渲染，可多个模板位） -->
+                <div class="tab-pane active" id="tab1">
+                    <h2>上传模板</h2>
+                    <p class="tip-line">
+                        两个模板各自独立：<b>示例重点指标点评表</b>（点评表A / 点评表B / 点评表C）
+                        与 <b>活动B</b>。只上传其中一个也能跑，只出那一份的文字和截图。<br>
+                        数据文件只传一次（见 ② 上传数据），同一批数据会分别粘进两个模板里，不用传两遍。
+                    </p>
+                    <div class="data-grid" id="templateGrid"></div>
+
+                    <!-- 常驻常用信息（一键复制） -->
+                    <div class="result-box" id="staticBox">
+                        <h4>📋 常用信息</h4>
+                        <div id="staticTextBlocks"></div>
+                    </div>
+                </div>
+
+                <!-- Tab2: 上传数据（按系统配置动态渲染） -->
+                <div class="tab-pane" id="tab2">
+                    <h2>上传数据文件</h2>
+                    <div class="data-grid" id="dataGrid"></div>
+                </div>
+
+                <!-- Tab3: 生成文字 -->
+                <div class="tab-pane" id="tab3">
+                    <h2>生成点检文字</h2>
+                    <!-- 一键点检 = 合并 + 文字 + 截图 + 下载；也可以逐步单独执行 -->
+                    <div class="action-bar">
+                        <button id="oneClickBtn" class="primary" onclick="processFiles()">⚡ 一键点检</button>
+                        <span class="bar-sep"></span>
+                        <button id="mergeBtn" onclick="mergeData()">① 合并数据</button>
+                        <button id="textsBtn" onclick="genTexts()">② 生成文字</button>
+                        <button id="shotsBtn" onclick="genShots()">③ 生成截图</button>
+                        <!-- ④ 下载按钮按就绪的模板动态渲染（一份或两份） -->
+                        <span id="downloadSlots"></span>
+                        <span class="bar-sep"></span>
+                        <button onclick="resetSystem()" class="danger">🗑️ 重置数据</button>
+                    </div>
+                    <p class="tip-line">
+                        四个功能互不依赖：<b>② 生成文字</b> / <b>③ 生成截图</b> / <b>④ 下载文件</b>
+                        都能直接点——没有合并过时，会自动用「当前上传的模板内容」来生成，不需要先点 ①；
+                        ① 合并过之后，②③④ 用的就是合并好的数据（① 重跑后建议再点一次 ②③）。<br>
+                        两个模板都上传时，合并/文字/截图会<b>各自跑一遍</b>，点一次就出两份；
+                        下载按钮也会出现两个。③ 只出 PNG 图片，不再生成「结果截图文档.xlsx」。
+                    </p>
+                    <div id="progressArea" style="margin-top:15px; font-size:16px; color:#3a7bb5; min-height:30px;"></div>
+                    <div id="resultStatus" class="status"></div>
+                    <div class="result-box" id="resultBox" style="display:none;">
+                        <h4>📄 生成的点检文字</h4>
+                        <div id="textBlocks"></div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

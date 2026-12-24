@@ -1,0 +1,417 @@
+﻿<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>自动点检系统 · 项目文档</title>
+<style>
+ :root{
+ --bg:#f7f8fa; --card:#ffffff; --line:#e5e8ec;
+ --text:#1f2733; --muted:#5b6675; --brand:#2b5cff; --brand-soft:#eaf0ff;
+ --code-bg:#f1f3f6; --code-text:#c7254e;
+ --green:#0f9d58; --amber:#b26a00; --red:#d93025;
+ }
+ *{box-sizing:border-box}
+ body{margin:0;font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif;
+ background:var(--bg);color:var(--text);line-height:1.7;font-size:15px}
+ .wrap{max-width:1000px;margin:0 auto;padding:32px 24px 80px}
+ header.hero{background:linear-gradient(135deg,#2b5cff,#5a3bff);color:#fff;
+ border-radius:16px;padding:36px 36px 30px;margin-bottom:28px}
+ header.hero h1{margin:0 0 8px;font-size:26px;letter-spacing:.5px}
+ header.hero p{margin:0;opacity:.92;font-size:15px}
+ .badges{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+ .badge{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);
+ border-radius:20px;padding:3px 12px;font-size:12.5px}
+ h2{font-size:20px;margin:44px 0 14px;padding-left:12px;border-left:4px solid var(--brand)}
+ h3{font-size:16px;margin:24px 0 10px}
+ p{margin:8px 0}
+ .card{background:var(--card);border:1px solid var(--line);border-radius:12px;
+ padding:20px 22px;margin:14px 0}
+ table{border-collapse:collapse;width:100%;margin:12px 0;font-size:13.5px;background:var(--card)}
+ th,td{border:1px solid var(--line);padding:8px 11px;text-align:left;vertical-align:top}
+ th{background:#f2f5fb;font-weight:600;white-space:nowrap}
+ code{background:var(--code-bg);padding:1.5px 6px;border-radius:5px;
+ font-family:"JetBrains Mono",Consolas,monospace;font-size:13px;color:var(--code-text)}
+ pre{background:#14161a;color:#e6e8ea;border-radius:10px;padding:16px 18px;
+ overflow-x:auto;font-size:13px;line-height:1.6}
+ pre code{background:none;color:inherit;padding:0}
+ .muted{color:var(--muted);font-size:13.5px}
+ .tag{display:inline-block;border-radius:5px;padding:1px 8px;font-size:12px;font-weight:600}
+ .tag.ok{background:#e6f6ee;color:var(--green)}
+ .tag.warn{background:#fdf3e0;color:var(--amber)}
+ .tag.info{background:var(--brand-soft);color:var(--brand)}
+ .tag.danger{background:#fdeaea;color:var(--red)}
+ ul,ol{margin:8px 0;padding-left:22px}
+ li{margin:5px 0}
+ .grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+ @media(max-width:720px){.grid{grid-template-columns:1fr}}
+ .toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 22px}
+ .toc a{color:var(--brand);text-decoration:none}
+ .toc a:hover{text-decoration:underline}
+ .toc ol{margin:6px 0 0;columns:2}
+ @media(max-width:720px){.toc ol{columns:1}}
+ .callout{border-radius:10px;padding:12px 16px;margin:14px 0;font-size:14px}
+ .callout.info{background:var(--brand-soft);border:1px solid #d3e0ff}
+ .callout.warn{background:#fdf3e0;border:1px solid #f3dfb3}
+ .callout.danger{background:#fdeaea;border:1px solid #f5c6c6}
+ .callout .t{font-weight:600;display:block;margin-bottom:2px}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="hero">
+ <h1>自动点检系统（autodianjian）</h1>
+ <p>把示例品牌办事处的 Excel 报表流程自动化：合并数据源 → Excel 重算公式 → 生成点评文字 → 归档存档（含截图导出）。</p>
+ <div class="badges">
+ <span class="badge">多后端 + 单前端</span>
+ <span class="badge">Flask + openpyxl + xlwings</span>
+ <span class="badge">Windows + 本机 Excel</span>
+ </div>
+</header>
+
+<div class="toc">
+ <strong>目录</strong>
+ <ol>
+ <li><a href="#arch">整体架构</a></li>
+ <li><a href="#dirs">目录结构</a></li>
+ <li><a href="#flow">核心处理流程</a></li>
+ <li><a href="#modules">核心模块说明</a></li>
+ <li><a href="#office">office 系统详细配置</a></li>
+ <li><a href="#textgen">文字生成规则详解</a></li>
+ <li><a href="#screenshot">截图导出功能</a></li>
+ <li><a href="#env">运行环境与依赖</a></li>
+ <li><a href="#run">启动 / 停止</a></li>
+ <li><a href="#convention">项目约定</a></li>
+ <li><a href="#pits">已知坑与经验</a></li>
+ </ol>
+</div>
+
+<h2 id="arch">1. 整体架构</h2>
+<div class="card">
+ <p><strong>多后端 + 单前端</strong>。每套点检系统是一个独立的 Flask 后端（独立端口、独立模板、独立数据映射、独立文字规则），共用一套浏览器前端；前端侧边栏列出所有系统，点击切换即把请求切到对应后端。</p>
+ <pre><code>浏览器 http://127.0.0.1:5000
+ │ GET /api/systems → frontend/systems.json（系统注册表）
+ │
+ └─ 示例数据点检 (office) → http://127.0.0.1:5001</code></pre>
+ <p class="muted">后端路由全部由 <code>create_app(CONFIG)</code> 工厂生成，config 驱动，所以「新增一套系统」基本不用写后端代码，只改配置 + 实现文字生成函数。当前只注册 <code>office</code> 一套系统。</p>
+</div>
+
+<h2 id="dirs">2. 目录结构</h2>
+<div class="card">
+<pre><code>autodianjian/
+├── frontend/ # 统一前端（端口 5000）
+│ ├── app.py # 页面托管 + /api/systems 注册表
+│ ├── systems.json # 系统注册表 [{id, name, backend_url, description}]
+│ ├── templates/index.html # 页面：侧边栏 + 四步流程
+│ └── static/ # script.js / style.css
+├── common/ # 公共能力（各后端复用）
+│ ├── app_base.py # create_app(config) 应用工厂：全部路由
+│ └── excel_processor.py # Excel 读写 / 重算 / 排序 / 截图导出
+├── systems/
+│ ├── office/ # 示例数据点检（5001）
+│ │ ├── config.py # 系统配置（表名/数据映射/排序/保存路径/截图）
+│ │ ├── text_generator.py # 文字生成规则（当前 3 段点评）
+│ │ ├── app.py # 入口 = create_app(CONFIG)
+│ │ └── uploads/ # template_master / working / result / data_*
+│ └── 下载*.bat # 双击启动器
+├── launcher.py # 一键启动/停止（单窗口 + Job 对象清理）
+├── backup_snapshot.py # 快照备份脚本
+├── 启动系统.bat / 停止服务.bat / 备份快照.bat
+├── legacy/ # 旧单系统代码备份
+├── backup/ # 历史快照
+├── logs/ # 服务运行日志
+├── results/ saved_results/ # 历史结果目录
+└── requirements.txt</code></pre>
+</div>
+
+<h2 id="flow">3. 核心处理流程</h2>
+<div class="card">
+ <p>处理链路已拆成 <strong>4 个可独立触发的步骤</strong>，另有一个一键入口把它们串起来：</p>
+ <table>
+ <tr><th>步骤</th><th>接口</th><th>做什么</th><th>耗时</th></tr>
+ <tr><td>① 合并数据</td><td><code>POST /api/merge</code></td><td>复制 working→result、合并数据源、Excel 重算、按 sort_rules 排序、校验</td><td>约 30s</td></tr>
+ <tr><td>② 生成文字</td><td><code>POST /api/texts</code></td><td>读 result.xlsx 调 <code>generate_texts</code> 并缓存（未合并过时自动用模板当前内容）</td><td>约 5s</td></tr>
+ <tr><td>③ 生成截图</td><td><code>POST /api/screenshots</code></td><td>只渲染 PNG（主表 8 张 + 产品B 表 1 张；中间 xlsx 写临时目录、出完即删）</td><td>约 60~100s</td></tr>
+ <tr><td>④ 下载文件</td><td><code>GET /api/download</code></td><td>存到本地存档目录 + 浏览器下载（<code>?force=1</code> 可强制重出截图）</td><td>秒级</td></tr>
+ <tr><td><strong>一键点检</strong></td><td><code>POST /api/process</code></td><td>①②③ 串联（截图失败只警告不阻断），前端随后请求 ④</td><td>约 140s</td></tr>
+ </table>
+ <p class="muted">分步与一键调的是后端同一批函数（<code>_step_merge</code> / <code>_step_texts</code> / <code>_generate_screenshots</code>），不会有第二套逻辑。<strong>②③④ 不再要求先跑 ①</strong>：没有 <code>result.xlsx</code>（或模板比结果新）时，<code>_ensure_result</code> 会把当前模板复制成 result.xlsx 再用，所以「只上传模板 + 数据」也能直接出文字、出截图、下载；跑过 ① 之后 ②③④ 用的就是合并好的数据（① 重跑后建议再点一次 ②③）。① 会把「已出截图」标记置空（<code>shots_at</code>），④ 检测到标记有效就跳过截图重渲染 —— 一键点检因此不会白跑两遍截图。结果文件被上一次下载短暂占用时，① 会重试（最多 8 次 × 0.35s）并给出友好提示。</p>
+ <p class="muted">未上传的数据源仅提示、不阻止生成（只传模板也能出点评文字）。</p>
+</div>
+
+<h2 id="modules">4. 核心模块说明</h2>
+
+<h3>4.1 common/app_base.py —— 应用工厂</h3>
+<div class="card">
+ <p><code>create_app(config)</code> 根据传入的 config 字典生成完整后端。路由一览：</p>
+ <table>
+ <tr><th>路由</th><th>作用</th></tr>
+ <tr><td><code>GET /api/config</code></td><td>返回前端所需的系统配置（system_id/名称/数据源列表/必要分表）</td></tr>
+ <tr><td><code>POST /api/upload_template</code></td><td>上传模板（表单带 <code>slot</code> 指定哪个模板位，缺省 <code>main</code>）→ 校验该模板位的 required_sheets → 生成对应的 <code>template_*.xlsx</code> + <code>working*.xlsx</code></td></tr>
+ <tr><td><code>POST /api/upload_data/&lt;sheet_key&gt;</code></td><td>上传单个数据源文件（存为 <code>data_&lt;key&gt;.xlsx</code>）</td></tr>
+ <tr><td><code>POST /api/merge</code></td><td>① 只合并数据（复制 + 合并 + 重算 + 排序），不出文字/截图</td></tr>
+ <tr><td><code>POST /api/texts</code></td><td>② 只生成点检文字（未合并时自动用模板当前内容）</td></tr>
+ <tr><td><code>POST /api/screenshots</code></td><td>③ 只生成截图（<strong>只出 PNG</strong>，不再产出截图文档；未合并时自动用模板当前内容）</td></tr>
+ <tr><td><code>POST /api/process</code></td><td>一键点检：①+②+③ 串联（见第 3 节）</td></tr>
+ <tr><td><code>GET /api/download</code></td><td>④ 下载结果 + 存本地（截图已新鲜则跳过重渲染，<code>?force=1</code> 强制重出）</td></tr>
+ <tr><td><code>GET /api/status</code></td><td>当前状态（模板/数据/结果/点检文字缓存）</td></tr>
+ <tr><td><code>POST /api/reset</code></td><td>重置状态（删数据文件与结果、清文字缓存）</td></tr>
+ </table>
+ <div class="callout info"><span class="t">关键设计点</span>
+ 状态存于进程内 <code>session_data</code> 字典（单例），重启即清空——点检文字每次重启全新开始，不残留上次结果。上传文件上限 100MB；<code>JSON_SORT_KEYS=False</code> 保证点检文字段落按 dict 顺序返回（不被 jsonify 按字母重排）。</div>
+</div>
+
+<h3>4.2 common/excel_processor.py —— Excel 处理核心</h3>
+<div class="card">
+ <table>
+ <tr><th>函数</th><th>作用</th></tr>
+ <tr><td><code>validate_workbook</code></td><td>ZIP 结构 + load_workbook 双重校验，并检查必要分表</td></tr>
+ <tr><td><code>replace_columns_in_workbook</code></td><td>把数据文件整块写入模板指定列区间（先清空区间，只写值）</td></tr>
+ <tr><td><code>merge_linked_result</code></td><td>从上游结果表按名称匹配，把指定源列值写入目标表指定列（可选机制，由 config 的 <code>linked_result</code> 驱动；当前无系统启用）</td></tr>
+ <tr><td><code>recalc_with_excel</code></td><td>xlwings 调本机 Excel 重算公式（全局 <code>_RECALC_LOCK</code>）</td></tr>
+ <tr><td><code>_apply_sort_rules</code></td><td>用 SortFields 对象式 API 按 config 规则降序排序</td></tr>
+ <tr><td><code>export_screenshot_tables</code></td><td>渲染 PNG（主表 8 张 + 产品B 表 1 张；xlwings 复制粘贴；点评表A按 split 拆 3 张子表；列宽补救）。<strong>不再产出「结果截图文档.xlsx」</strong>：中间文档写系统临时目录，PNG 出完即删；<code>screenshot_tables.keep_doc=True</code> 可恢复留文档</td></tr>
+ </table>
+ <p class="muted">排序内部用 <code>ws.api.Sort</code> 的 SortFields + SetRange + Apply 对象式调用（xlwings 0.36 已移除 <code>Range.sort</code>，旧式调用易报 <code>E_INVALIDARG</code>）；整行区间整体移动，Excel 自动保持行内相对引用与 SUM 合计公式正确。</p>
+ <p class="muted">截图导出相关内部辅助：<code>_parse_cell_range / _xl_filter_rows / _xl_bake_values / _xl_copy_rect / _xl_export_filter / _xl_target_range</code>，配合 <code>_XL_LOCK</code> 完成「复制粘贴 + 逐行筛选 + 公式回写计算值」。</p>
+</div>
+
+<h3>4.3 systems/*/text_generator.py —— 文字生成</h3>
+<div class="card">
+ <p>约定导出 <code>generate_texts(result_path) -&gt; dict</code>，返回「段落标题 → 段落文字」。<strong>多模板位</strong>时每个模板位在配置里用 <code>text_gen</code> 指定自己的入口函数，后端对每个已上传的模板位各跑一遍再合并成一个 dict：</p>
+ <ul>
+ <li>主表 <code>generate_texts</code> → <code>点评表A</code> / <code>点评表B</code>（旧模板仍带「活动A」表时才会多一段 <code>活动A点评</code>，且被 <code>paused_text_sections</code> 过滤掉）</li>
+ <li>产品B 表 <code>generate_texts_rgb100</code> → <code>活动B战报</code></li>
+ </ul>
+ <ul>
+ <li>内置 91 条「门店全称 → 简称」映射表（<code>STORE_SHORT_NAMES</code>），点评表B用简称输出</li>
+ <li>完成率数值双格式兼容：<code>rate_display</code>（&gt;2 视为百分数，否则当小数倍数 ×100；&lt;1 视为小数 → 翻倍显示）。函数抽到 <code>common/text_helpers.py</code>，与 <code>safe_value</code> / <code>format_percent</code> / <code>rate_to_percent</code> 一起作为公共工具复用</li>
+ </ul>
+ <p class="muted">详细生成规则见第 6 节。</p>
+</div>
+
+<h2 id="office">5. office 系统详细配置（示例数据点检）</h2>
+
+<h3>5.1 基本项与必要分表</h3>
+<div class="card">
+ <table>
+ <tr><th>项</th><th>值</th></tr>
+ <tr><td>系统 ID / 名称</td><td><code>office</code> / 示例数据点检（端口 5001）</td></tr>
+ <tr><td>模板位（templates）</td><td><strong>2 个</strong>：<code>main</code> 示例重点指标点评表 / <code>rgb100</code> 活动B（办事处销量完成率）<br><span class="muted">产品B 表从主模板独立成单独工作簿，系统改成「一个入口挂两个模板位」——数据只传一次（② 上传数据），合并时同一批数据分别粘进两个模板，各自重算/出文字/出截图/下载。</span></td></tr>
+ <tr><td>必要分表（required_sheets）</td><td>主表：点评表A、点评表B、点评表C（3 张）<br>产品B 表：点评（1 张）<br><span class="muted">「活动A」已过期、「活动B」已独立成单独模板，两者都不再是主模板的必检表；旧模板若仍带这两张表也不报错，只是不参与点检。</span></td></tr>
+ <tr><td>存档根目录 save_root</td><td><code>桌面\点检\示例重点指标</code>（下载时直接存，不建子文件夹）</td></tr>
+ <tr><td>下载文件名</td><td><code>{year}年{month}月{day}日示例重点指标点评表.xlsx</code></td></tr>
+ </table>
+</div>
+
+<h3>5.2 数据源映射（data_mappings，5 个上传位 / 5 张分表）</h3>
+<div class="card">
+ <p>每个数据源上传后，其内容被整块覆盖到结果文件对应分表的指定列区间；<code>start_row</code> 是写到目标表的起始行，
+ <strong>起始行以上按表头/标题行保护</strong>：既不清空也不覆盖，始终保持模板原样。</p>
+ <table>
+ <tr><th>数据源（上传标识）</th><th>目标分表</th><th>替换列区间</th><th>起始行</th><th>说明</th></tr>
+ <tr><td>数据源1</td><td>数据源1</td><td><code>J</code> ~ <code>AN</code>（31 列）</td><td>2</td><td>前 9 列（A:I）是模板公式列；源表（SAP ZDEMO 1001）第 1 行是空行</td></tr>
+ <tr><td>数据源2</td><td>数据源2</td><td><code>I</code> ~ <code>ED</code>（126 列，最宽）</td><td>2</td><td>前 8 列（A:H）是模板公式列；源表（SAP ZDEMO 1002）第 1 行是空行</td></tr>
+ <tr><td><strong>1003</strong><br><span class="muted">（已停用）</span></td><td>数据源2</td><td><code>I</code> ~ <code>ED</code>（同上）</td><td>2</td><td><strong>附加源（当前停用）</strong>：配了 <code>merge_into</code>，不单独写入，行数据追加到「数据源2」已有数据之后一起粘贴（与 1002 同为 126 列结构）。另配 <code>only_blank_col: 'N'</code> —— 只合并「N 列（分公司）为空」的行。不再需要该数据源，mapping 加了 <code>enabled: False</code>：上传位隐藏、上传接口拒绝、合并跳过；配置整条保留，恢复时删掉 <code>enabled</code> 行即可</td></tr>
+ <tr><td>数据源3</td><td>数据源3</td><td><code>M</code> ~ <code>AN</code>（28 列）</td><td>1</td><td>前 12 列（A:L）是模板公式列；源表第 1 行是日期区间、第 2 行字段名</td></tr>
+ <tr><td>数据源4</td><td>数据源4</td><td><code>F</code> ~ <code>AC</code>（24 列）</td><td>1</td><td>原「数据源4」；前 5 列是模板公式列，新增「产品A新品」后数据区由 E 后移到 F</td></tr>
+ <tr><td>数据源5</td><td>数据源5</td><td><code>E</code> ~ <code>BO</code>（63 列）</td><td>1</td><td>前 4 列是模板公式列（含 新增「产品A新品」）</td></tr>
+ </table>
+ <p><strong>为什么只取「分公司为空」的 1003 行</strong>：1003 那份导出只按客户编码过滤、<strong>没有</strong>按分公司过滤，所以里面可能既有「不属于任何分公司」的行，也有「分公司 = 1001」的行；而后者已经包含在 1002 那份里，合并时留着就会<strong>重复计数</strong>。因此 mapping 里配 <code>only_blank_col: 'N'</code>：合并时把 N 列有值的行整行丢掉，日志会打印「保留 X 行，跳过 N 列（分公司）有值的 Y 行」。</p>
+ <p class="muted">5 个数据源均标记 <code>required: True</code>（未上传只提示、不阻断，见第 3 节）；1003 已于 停用（<code>enabled: False</code>）。<strong>为什么起点不是 A 列</strong>：这五张分表的前部都有一批「维度公式列」（VLOOKUP / XLOOKUP 按物料型号算出的办事处分组、是否产品D、是否产品A新品…），它们由模板维护、下载的报表里并没有，写成 <code>A</code> 会把模板表头和整片公式一起覆盖掉。前导空行会被自动跳过；<code>start_row</code> 对两份 SAP 发货表配 <strong>2</strong>（源表第 1 行是空行，配 1 时该空行虽被跳过但行号不推进，第 1 条数据会落到第 1 行抹掉模板表头），营销平台三份配 <strong>1</strong>（与模板的「R1 标题 / R2 表头 / R3 起数据」逐行对齐）。</p>
+ <p><strong>产品B 模板位（rgb100）的映射</strong>：用的还是上面同一批上传文件（不用传第二遍），只是写进另一份工作簿。表名按<strong>前缀匹配</strong>——模板里叫「数据源1示例月」，配置只写「数据源1」，下个月改名成别的月份 也不用改配置（同前缀出现多张表时会直接报错，不会猜）：</p>
+ <table>
+ <tr><th>数据源（同一个上传位）</th><th>产品B 模板里的分表</th><th>替换列区间</th><th>起始行</th><th>说明</th></tr>
+ <tr><td>数据源1</td><td>数据源1示例月</td><td><code>C</code> ~ <code>AG</code>（31 列）</td><td>2</td><td>前 2 列（A办事处 / B是否产品B）是公式列</td></tr>
+ <tr><td>数据源2</td><td>数据源2示例月</td><td><code>C</code> ~ <code>EA</code>（129 列）</td><td>2</td><td>前 2 列是公式列；<code>BJ</code> = 订单数量</td></tr>
+ <tr><td>数据源3</td><td>口径B</td><td><code>D</code> ~ <code>AE</code>（28 列）</td><td>1</td><td>前 3 列（A办事处 / B是否产品B / C求和用口径B）是公式列</td></tr>
+ </table>
+ <p class="muted">产品B 模板只用到这 3 份数据（它没有「数据源4」「数据源5」的分表）。其余全部由表内公式算，系统不写：<code>点评</code> 的口径A = <code>SUMIFS(数据源1示例月!G:G,…)</code> / <code>SUMIFS(数据源2示例月!BJ:BJ,…)</code> + <code>L</code> 列「示例区间口径A」；口径B = <code>SUMIFS(口径B!C:C,…)</code>。列位按实际报表逐列比对确认。</p>
+</div>
+
+<h3>5.3 排序规则（sort_rules，主表 5 条 / 当前生效 4 条）</h3>
+<div class="card">
+ <p>重算后在同一 Excel 会话内逐条降序排序（<code>end_row</code> 省略则到表内最后使用行）：</p>
+ <table>
+ <tr><th>分表</th><th>起始行</th><th>结束行</th><th>排序列</th></tr>
+ <tr><td>点评表A</td><td>5</td><td>11</td><td><code>N</code>（总体收入完成率）</td></tr>
+ <tr><td>点评表B</td><td>4</td><td>—（到末尾）</td><td><code>H</code>（产品A完成率）</td></tr>
+ <tr><td>点评表C</td><td>3</td><td>8</td><td><code>F</code></td></tr>
+ <tr><td>点评表C</td><td>14</td><td>19</td><td><code>F</code></td></tr>
+ <tr><td>活动A <strong>（已暂停）</strong></td><td>4</td><td>8</td><td><code>D</code>（全品类达成率）</td></tr>
+ </table>
+ <p class="muted">共 5 条规则，<strong>「活动A」这条配了 <code>'enabled': False</code>，实际生效 4 条</strong>（文字段、截图也同步暂停）。恢复时把那条的 <code>enabled</code> 去掉，同时把 <code>paused_text_sections</code> 清空、截图条目的 <code>enabled</code> 去掉 —— 三处要一起恢复。</p>
+ <p class="muted"><strong>产品B 模板位（rgb100）不排序（<code>sort_rules: []</code>）</strong>：它的合计行写死了区间 —— <code>E3=SUM(E4:E12)</code>、<code>L3=SUM(L4:L15)</code>，一旦把 4~14 行整体排序，「零售渠道A / 事业部A」会被换进 4~12 区间，合计当场变数。要排序得先改模板的合计公式。原主模板那条「活动B 按 D 列 4~10」已随表独立而删除。</p>
+ <p class="muted">其它分表要么不排序，要么 A 列是带合并单元格的分组列 —— Excel 对含合并单元格的区域排序必抛 <code>DISP_E_EXCEPTION</code>。</p>
+ <p class="muted">边界行一律不参与排序：点评表A的行 4（全渠道合计）与行 12 起（其它口径）；活动A的行 9（示例部门A）、行 10（其它）、行 11~19（渠道明细）。排序区间内不能有合并单元格，这几张表的合并单元格都在第 1~2 行标题上，区间从第 4/5 行起，安全。</p>
+</div>
+
+<h2 id="textgen">6. 文字生成规则详解（当前 3 段，分属两个模板）</h2>
+<div class="callout info"><span class="t">当前生效的段落</span>
+<strong>主表</strong>（<code>generate_texts</code>）出 2 段：点评表A / 点评表B；
+<strong>产品B 表</strong>（<code>generate_texts_rgb100</code>）出 1 段：活动B战报。
+两段来自不同的工作簿，后端对每个已上传的模板位各跑一遍再把结果合并成一个 dict 返回，页面顺序为
+点评表A → 点评表B → 活动B战报。<br>
+「活动A点评」仍被 <code>config['paused_text_sections']</code> 过滤，历史缓存里那一段也会被剔掉。
+产品B 战报改由独立模板生成，主模板即使还带着旧的那张 sheet 也不再输出（避免一份通报里出现两遍 产品B）。</div>
+
+<h3>6.1 点评表A</h3>
+<div class="card">
+ <p>读「点评表A」表，标题【X月X日重点指标战报】。开篇读 <code>N4</code>（产品A·总体收入完成率）、<code>W4</code>（产品B完成率）。</p>
+ <p>随后遍历 6 个产品维度（列 → 标签）。模板该表从 AZ 列(52)缩到 AU 列(47)，「产品G」并入「产品A」，故维度由 7 个降为 6 个（下表为当前取值）：</p>
+ <table>
+ <tr><th>列</th><td><code>D</code></td><td><code>S</code></td><td><code>W</code></td><td><code>AA</code></td><td><code>AI</code></td><td><code>AP</code></td></tr>
+ <tr><th>标签</th><td>产品A</td><td>产品D</td><td>产品B</td><td>产品C</td><td>产品E</td><td>产品F</td></tr>
+ </table>
+ <p>每个维度取第 5~11 行的 A 列办事处名 + 对应列数值，降序后排前二与后二。<strong>前二/后二都按并列扩展</strong>：第 2 名（或倒数第 2 名）出现同值时，并列的一并列出，所以偶尔会输出三家。</p>
+ <p>破零/未破零句式沿用原逻辑：完成率 ≤0 记为未破零。全部未破零 → 「所有办事处均未破零」；破零 ≤2 家 → 「除X外，其余办事处均未破零」；否则按未破零家数分支——<strong>超过 2 家时只报未破零</strong>（那几家往往正排在末位，一起报会让同一批名字在一行里出现两次），<strong>0~2 家时后二句与未破零句都输出</strong>。</p>
+</div>
+
+<h3>6.2 点评表B</h3>
+<div class="card">
+ <p>读「点评表B」表，开篇读总览行 <code>G3/H3</code>（产品A全品台数/完成率）、<code>N3/O3</code>（产品B 台数/完成率）、<code>R3/S3</code>（<strong>产品C</strong>台数/完成率， 新增）。
+ <span class="muted"><strong>不再输出销售额</strong>；模板把原销售额 Q~U 块换成了产品C Q:S。</span></p>
+ <p>模板列位：J:L 产品A老品、M:P 产品B、<strong>Q=产品C任务 / R=完成 / S=完成率</strong>、T=是否促销；产品A完成率仍在 H 列、产品B 完成率在 O 列。</p>
+ <p>从第 4 行起按 C 列分组（S → S组、A → A组、B → B组），D 列门店名（经简称映射）、H 列产品A完成率、O 列 产品B 完成率、<strong>S 列产品C完成率</strong>；<strong>每组分产品A、产品B、产品C三个维度输出点评</strong>（任务完成判定 = 完成率 ≥ 100%，三句共用 <code>_promotion_product_part</code>）。
+ 门店行到第 90 行（87 家），合计行第 3 行的 SUM 已同步到 <code>x4:x90</code>。</p>
+ <p>最后追加【有促破零】：依赖「点评表A」表 F 列破零率倒数两名——第 22~27 行（产品A）、第 33~38 行（产品B）。<em>该段在当前模板下仍不输出（点评表A只有 18 行，这两个区间为空）。</em></p>
+</div>
+
+<h3>6.3 活动B战报</h3>
+<div class="card">
+ <p>读独立工作簿的「点评表D」表（该表 2026-由用户从主模板拆出单独维护，<strong>列序与旧表不同</strong>）：</p>
+ <table>
+ <tr><th>位置</th><th>含义</th></tr>
+ <tr><td><code>A</code></td><td>办事处（11 行：7 个办事处 + 示例品牌电视 / 渠道A / 零售渠道A / 事业部A）</td></tr>
+ <tr><td><code>B</code></td><td>办事处整体任务（末尾「零售渠道A」「事业部A」是 <code>-</code>）</td></tr>
+ <tr><td><code>C</code> / <code>D</code></td><td>口径B / 完成率</td></tr>
+ <tr><td><code>E</code> / <code>F</code></td><td>口径A / 完成率</td></tr>
+ <tr><td><code>G</code> / <code>H</code></td><td>当月口径B预测 / 预测完成率（<strong>不参与点评</strong>）</td></tr>
+ <tr><td><code>L</code></td><td>示例区间口径A（取数辅助列，不进文字也不进截图）</td></tr>
+ </table>
+ <p>开篇读合计行 <code>F3</code>（口径A完成率）、<code>D3</code>（口径B完成率）；「口径A」按 <code>F</code> 列、「口径B」按 <code>D</code> 列，各把第 4 行到最后一行按完成率降序，输出前二、后二（并列扩展同样生效），不判未破零。</p>
+ <p class="muted"><strong>别照旧代码抄列位</strong>：旧表是 C=口径A / E=口径B，新表正好反过来（C=口径B / E=口径A），所以财务看 <code>F</code>、市场看 <code>D</code>。B 列为 <code>-</code> 的两行完成率也是 <code>-</code>，非数值自动跳过，不会进排名。</p>
+ <p class="muted">实际输出：<br>
+ <code>【X月X日活动B战报】</code><br>
+ <code>截止X月X日，口径A完成率51%，口径B完成率13%。</code><br>
+ <code>【口径A】示例品牌电视、示例经营部甲位列前二；渠道A、示例办戊位列后二。</code><br>
+ <code>【口径B】示例品牌电视、示例经营部甲位列前二；示例办丁、示例经营部乙位列后二。</code></p>
+</div>
+
+<h3>6.4 活动A点评（已停用）</h3>
+<div class="card">
+ <p class="muted"><b>暂停：</b>文字段由 <code>paused_text_sections</code> 过滤、排序与截图条目的 <code>enabled: False</code>。
+ <b>该表已过期</b>——新模板不再包含「活动A」sheet，<code>generate_texts</code> 改为「表存在才生成这一段」，
+ <code>required_sheets</code> 也不再要求它。以下取数规则仅作留档，恢复时先让模板带回这张表。</p>
+ <p>读「活动A」表（19 行 17 列，单位万；R3 合计由 R11/R14/R19 渠道行汇总而非各办事处相加；R4~R9 六家办事处，R10「其它」全为 <code>-</code> 不参与）。</p>
+ <p>开篇读合计行 <code>D3</code>（整体达成率）；四个维度取第 4~8 行（示例办甲/示例办乙/示例办丙/示例办丁/示例办戊）按达成率降序，输出前二、后二：</p>
+ <table>
+ <tr><th>维度标签</th><th>表头</th><th>完成率列</th><th>说明</th></tr>
+ <tr><td>全品类</td><td>全品类</td><td><code>D</code></td><td rowspan="4">四个维度<b>均排除「示例部门A」</b>（第 9 行）；表里没有「产品H」列，按样本数值比对对应到「电视」</td></tr>
+ <tr><td>产品H</td><td>电视</td><td><code>G</code></td></tr>
+ <tr><td>产品A</td><td>产品A</td><td><code>J</code></td></tr>
+ <tr><td>产品I</td><td>产品I</td><td><code>P</code></td></tr>
+ </table>
+ <p class="muted">「产品G」列(M)未纳入点评。第 10 行「其它」全为 <code>-</code> 也不参与。<b>「排除示例部门A」只作用于取数，生成的文字里不再出现该标注</b>。若维度对应关系需要调整，改 <code>text_generator.generate_double11_review</code> 里的 <code>dims</code> 列表与 <code>range(4, 9)</code> 即可。</p>
+</div>
+
+<h2 id="screenshot">7. 截图导出功能</h2>
+<div class="card">
+ <p>点「③ 生成截图」（或一键点检、下载）时，<code>export_screenshot_tables</code> 在桌面生成
+ <strong>9 张 PNG</strong>：主表 <strong>8 张</strong> + 产品B 表 <strong>1 张</strong>，都在 <code>桌面\X年X月X日示例截图\</code>，按主题命名。<br>
+ <strong>不再产出「结果截图文档.xlsx」</strong>（用户要求）：那份 xlsx 只是渲染 PNG 用的中间产物，
+ 现在写到系统临时目录，图片出完连目录一起删掉。需要留文档时在 <code>config.py</code> 的
+ <code>screenshot_tables</code> 里加 <code>'keep_doc': True</code> 即可恢复。
+ <strong>另外 ②③④ 不再要求先合并</strong>：没有结果文件时后端自动把当前模板复制成 result.xlsx 再用。</p>
+ <table>
+ <tr><th>表</th><th>来源 / 筛选方式</th><th>PNG 主题名</th></tr>
+ <tr><td>点评表A_产品A</td><td>点评表A split 拆表（keep <code>A</code> + <code>B:O</code> = 产品A，含产品G）</td><td>点评表A_产品A.png</td></tr>
+ <tr><td>点评表A_产品D产品B产品C规格A</td><td>点评表A split 拆表（keep <code>A</code> + <code>P:S</code> + <code>T:W</code> + <code>X:AA</code> + <code>AF:AI</code> = 产品D + 产品B + 产品C + 产品E；夹在中间的「新品类」<code>AB:AE</code> 不保留）</td><td>点评表A_产品D产品B产品C规格A.png</td></tr>
+ <tr><td>点评表A_产品H规格A销售额销量</td><td>点评表A split 拆表（keep <code>A</code> + <code>AJ:AU</code> = 产品H规格A销售额 + 产品F + 产品H销售额）</td><td>点评表A_产品H规格A销售额销量.png</td></tr>
+ <tr><td>点评表A_全表</td><td>点评表A整表全内容，直接复制 <code>A1:AU18</code>（标题行 + 表头行 + 7 家办事处 + 合计行，含全部 47 列，不拆列）</td><td>点评表A_全表.png</td></tr>
+ <tr><td>S组</td><td>点评表B，表头 <code>A1:S3</code> + C 列 = S（<strong>2026-由 A:P 扩到 A:S</strong>，Q~S 产品C任务/完成/完成率进图；T「是否促销」及之后不进图。由 A:U 收到 A:P；隐藏列 B 门店编码、E 销售人员不进图）</td><td>S组.png</td></tr>
+ <tr><td>A组</td><td>点评表B，表头 <code>A1:S3</code> + C 列 = A</td><td>A组.png</td></tr>
+ <tr><td>B组</td><td>点评表B，表头 <code>A1:S3</code> + C 列 = B</td><td>B组.png</td></tr>
+ <tr><td>点评表C</td><td>点评表C，直接复制 <code>A1:I31</code>（产品A / 产品B / 产品C 三个板块，2026-由 I20 扩到 I31）</td><td>点评表C.png</td></tr>
+ <tr><td>活动B</td><td><strong>产品B 模板位（rgb100）</strong>的「点评表D」表，直接复制 <code>A1:F14</code>（标题 + 表头 + 合计 + 11 行；G/H 的预测列与 L 辅助列不进图， 用户确认）</td><td>活动B.png</td></tr>
+ <tr><td>活动A <strong>（已暂停，不出图）</strong></td><td>活动A，直接复制 <code>A1:P19</code>（表内实际内容到 P「达成率」结束，Q 列是空白残留，不截）。<strong>该条目配 <code>'enabled': False</code>，不再生成这张 PNG</strong></td><td>活动A.png</td></tr>
+ </table>
+ <div class="callout info"><span class="t">为什么要走 Excel 复制粘贴而非 openpyxl 逐格复制？</span>
+ 模板里的颜色绝大部分是「条件格式（Conditional Formatting）」实现的（如点评表A 70 条），openpyxl 逐格复制不携带 CF 规则会丢色。改用 xlwings 的 <code>Range.copy → paste</code> 可一次性带过条件格式、行高、列宽、合并单元格、数字格式；粘贴后 <code>_xl_bake_values</code> 把公式回写为计算值，避免截图文档里的公式引用回源文件。PNG 渲染用 <code>Range.to_png</code>（依赖 Pillow）。</div>
+ <div class="callout info"><span class="t">模板里隐藏的行列会被截图跳过</span>
+ 被隐藏的行/列（如点评表A的 <code>AB</code>/<code>AC</code>/<code>AE</code>、点评表B的 <code>E</code>）
+ 不会出现在 PNG 里。<strong>原因</strong>：跨表复制 Range <strong>不携带「隐藏」属性</strong>
+ —— 隐藏是整行/整列的属性、不属于 Range 的格式，所以复制过来后会「复活」。
+ 处理办法是在复制时逐列/逐行把 <code>Hidden</code> 补设到中间文档；<strong>列宽自适应也会跳过隐藏列</strong>
+ （给隐藏列做 AutoFit 或设列宽都会把它重新显示出来）。点评表B的 S/A/B 组筛选同样会跳过
+ 被隐藏的数据行（<code>_xl_filter_rows</code> 读一次 <code>EntireRow.Hidden</code> 批量判断）。</div>
+ <div class="callout warn"><span class="t">模板带「筛选生效」会让截图整批失败</span>
+ 报错固定是 <code>无法对合并单元格执行此操作</code>（xlmain11.chm）。<strong>原因</strong>：模板某张表带着
+ <code>AutoFilter</code> 且处于「已筛选」状态（<code>FilterMode = True</code>，下拉箭头显示成漏斗）时，
+ Excel 会拒绝复制任何<strong>含合并单元格</strong>的区域 —— 哪怕一列都没被筛掉。当时「点评表B」的
+ <code>D</code> 列（门店名称）被筛成 8 家示例门店体系门店（区域 <code>A2:W88</code>），于是 S/A/B 三组表头
+ <code>A1:U3</code> 一复制就失败，10 张图全挂。<strong>代码侧已自动兜底</strong>：复制前先
+ <code>_xl_disable_filter</code> 关掉源表筛选（源表只读、不回存，磁盘文件不动），并先把隐藏行快照下来，
+ 让 S/A/B 组继续跳过隐藏行。<strong>模板侧建议</strong>：保存模板前在「点评表B」上点
+ 数据 → 清除（或 筛选 → 清除筛选条件），别把筛选状态存进模板。</div>
+ <div class="callout info"><span class="t">下载后只有「结果截图文档」、一张 PNG 都没有？先看这条</span>
+ 截图前要激活目标工作表，这里必须用原生 COM <code>ws.api.Activate</code>，<strong>不能用 xlwings 的 <code>ws.activate</code></strong> ——
+ 后者内部会走 <code>App.activate</code>，激活后断言「自己 == <code>apps.active</code>」；只要本机还开着<strong>别的 Excel</strong>
+ （例如用户手动打开了一份报表），断言就失败并抛
+ <code>Could not activate App! Try to instantiate the App with visible=True.</code>，
+ 结果 10 张 PNG 一张都出不来、只剩结果截图文档。原生调用只切活动表、不做那层校验，失败也不致命。
+ 另外主方案（printer 外观）在本机 Excel 2021 zip 版上必失败并回退 <code>to_png</code>，
+ 日志里那句 <code>printer 外观失败，回退 to_png</code> 属正常；若两者都不成，会自动切可见窗口重截一次。</div>
+ <div class="callout info"><span class="t">新增强：split 拆表 / sort_col 降序 / 合计行沿用 / 列宽补救</span>
+ <ul>
+ <li><strong>split 拆表</strong>：点评表A这张最宽表（模板为 AU 列、18 行）按产品列拆成 3 张子表（<code>产品A / 产品D产品B产品C规格A / 产品H规格A销售额销量</code>），每张只保留 A 列办事处 + 对应产品列块，避免单图过宽不便阅读；由 <code>_xl_copy_split</code> / <code>_expand_cols</code> 实现，删列后重合并标题行与「办事处」表头。keep 支持<b>多段非连续区间</b>（如第 2 张的 <code>['A','P:S','T:W','X:AA','AF:AI']</code>，夹在中间不保留的「新品类」AB:AE 会被自然跳过）与开放区间（如 <code>'AJ:'</code>，由 <code>_xl_last_header_col</code> 按第 3 行表头最后一列展开），模板右侧增删列时无需改配置。</li>
+ <li><strong>sort_col 降序</strong>：S/A/B 组筛选表在写入时按完成率列（默认 H）降序，门店完成率高的排前；可在 config 的 tpl 用 <code>sort_col</code> 覆盖默认列。</li>
+ <li><strong>合计行沿用</strong>：点评表B行 3 的总合计行（产品A/产品B 合计数），跨簿复制会因公式未重算落 0，改成从源表读回真实计算值写回，不按分组重算。</li>
+ <li><strong>列宽补救</strong>：xlwings 存的 xlsx 不会为 <code>col_dimensions</code> 缺失的列写入 <code>&lt;col&gt;</code> 条目，再次打开时这些列按 <code>StandardWidth</code> 渲染导致整张表横向拉宽、截图右侧出现大片空白。在 xlwings save 后用 openpyxl 二次回写真实 API 列宽 + <code>StandardWidth</code>（<code>col_widths / std_widths</code> 在第一次 open 时预收集），PNG 渲染也用第二个 Excel 实例重新打开 out_path，让补救列宽生效。</li>
+ </ul></div>
+</div>
+
+<h2 id="env">8. 运行环境与依赖</h2>
+<div class="card">
+ <table>
+ <tr><th>项</th><th>值</th></tr>
+ <tr><td>运行解释器</td><td><code>python</code>（Python 3.12.8）——<code>启动系统.bat</code> 用裸 <code>python</code>，走 PATH 即指向它</td></tr>
+ <tr><td>核心依赖</td><td>flask 3.1.3 / xlwings 0.36.16 / openpyxl / Pillow / flask-cors</td></tr>
+ <tr><td>公式引擎</td><td>Microsoft Excel（xlwings 调用，必需 Windows）</td></tr>
+ </table>
+ <p class="muted"><strong>装依赖注意</strong>：直连 PyPI 下大包会 ReadTimeout，需走国内镜像：<code>python -m pip install -i https://pypi.tuna.tsinghua.edu.cn/simple &lt;包名&gt;</code>。</p>
+</div>
+
+<h2 id="run">9. 启动 / 停止</h2>
+<div class="card">
+ <h3>一键启动（推荐）</h3>
+ <p>双击 <code>启动系统.bat</code> → 内部跑 <code>python launcher.py start</code>：装依赖 → 后台启动各后端 + 前端（只一个窗口）→ 自动打开浏览器 <code>http://127.0.0.1:5000</code>。日志实时写 <code>logs\</code>。已启动的服务会因端口占用自动跳过，不重复启动。</p>
+ <p>窗口内<strong>按回车</strong> = 停止并退出（推荐）。服务进程被放进「关闭即终止」的 Job 对象，launcher 退出时自动清理。</p>
+ <h3>停止</h3>
+ <p><code>停止服务.bat</code> → <code>python launcher.py stop</code>：结束监听端口的进程 + 所有 <code>app.py</code> 进程（含 Flask reloader 父子）+ 残留 <code>EXCEL.EXE</code>。文件夹被占用时优先用它。</p>
+</div>
+
+<h2 id="convention">10. 项目约定</h2>
+<div class="card">
+ <ul>
+ <li><strong>新增系统 4 步</strong>：复制 <code>systems/office/</code> → 改 <code>config.py</code> → 实现 <code>text_generator.py</code>（约定 <code>generate_texts(result_path)</code>）→ 在 <code>frontend/systems.json</code> 注册。</li>
+ <li><strong>下游通报系统</strong>（不接收上传数据，自动拉上游结果）：config 配 <code>linked_result</code>（source_path/source_sheet/source_match_col/source_data_cols/target_*），合并时由 <code>merge_linked_result</code> 按门店名匹配写列；可复用 office 的简称映射（<code>from systems.office.text_generator import get_store_short_name</code>）。</li>
+ <li><strong>每系统 uploads 三件套</strong>：<code>template_master.xlsx</code>（原始）→ <code>working.xlsx</code>（工作副本）→ <code>result.xlsx</code>（产出）。启动时清 <code>data_*.xlsx</code>。</li>
+ <li><strong>点检文字段落顺序重要</strong>：后端 <code>JSON_SORT_KEYS=False</code> + 前端 <code>preferredFirst=['点评表A']</code>，改动勿破坏。</li>
+ <li><strong>完成率双格式兼容</strong>：&gt;2 视为百分数，否则当小数倍数（×100）。</li>
+ <li><strong>代码风格</strong>：受 <code>.clinerules/token-diet.md</code> 约束——注释只写「为什么」，回复精简。</li>
+ <li><strong>改代码前</strong>可跑 <code>备份快照.bat</code>（<code>backup_snapshot.py</code> → <code>backup/&lt;时间戳&gt;/</code>，跳过 uploads/logs/backup/legacy）。</li>
+ </ul>
+</div>
+
+<h2 id="pits">11. 已知坑与经验</h2>
+<div class="card">
+ <ul>
+ <li><strong>xlwings 单实例独占</strong>：重算用全局 <code>_RECALC_LOCK</code> 串行化；导出截图用 <code>_XL_LOCK</code>。</li>
+ </ul>
+</div>
+
+</div>
+</body>
+</html>

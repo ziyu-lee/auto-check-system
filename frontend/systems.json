@@ -1,0 +1,10 @@
+{
+  "systems": [
+    {
+      "id": "office",
+      "name": "示例数据点检",
+      "backend_url": "http://127.0.0.1:5001",
+      "description": "产品A/产品B 等产品完成率点评"
+    }
+  ]
+}

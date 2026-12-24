@@ -1,0 +1,308 @@
+/* ===== 全局 ===== */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Roboto, system-ui, sans-serif;
+}
+body {
+    background: #e9edf3;
+    min-height: 100vh;
+    display: flex;
+}
+
+.app-wrapper {
+    display: flex;
+    width: 100%;
+    min-height: 100vh;
+    background: #ffffff;
+}
+
+/* ===== 侧边栏 ===== */
+.sidebar {
+    width: 220px;
+    background: #1a2639;
+    color: #d0d7e6;
+    padding: 30px 18px;
+    flex-shrink: 0;
+}
+.sidebar-brand {
+    font-size: 22px;
+    font-weight: 400;
+    color: #ffffff;
+    margin-bottom: 40px;
+    letter-spacing: 1px;
+}
+.sidebar-menu {
+    list-style: none;
+}
+.sidebar-menu li {
+    padding: 12px 16px;
+    margin-bottom: 8px;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: background 0.2s;
+    font-size: 15px;
+}
+.sidebar-menu li.active {
+    background: #2d3b52;
+    color: #ffffff;
+}
+.sidebar-menu li.disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+.sidebar-menu li.disabled:hover {
+    background: transparent;
+}
+
+/* ===== 主内容 ===== */
+.main-content {
+    flex: 1;
+    padding: 30px 40px;
+    background: #fcfdff;
+    display: flex;
+    flex-direction: column;
+}
+
+/* ===== Tab 栏 ===== */
+.tab-bar {
+    display: flex;
+    gap: 6px;
+    border-bottom: 2px solid #e2e8f0;
+    margin-bottom: 28px;
+    flex-wrap: wrap;
+}
+.tab-btn {
+    padding: 10px 22px;
+    background: transparent;
+    border: none;
+    border-bottom: 3px solid transparent;
+    font-size: 15px;
+    font-weight: 500;
+    color: #6a7a8e;
+    cursor: pointer;
+    transition: all 0.2s;
+    border-radius: 8px 8px 0 0;
+}
+.tab-btn:hover {
+    color: #1a2639;
+    background: #f0f4fc;
+}
+.tab-btn.active {
+    color: #1a2639;
+    border-bottom-color: #5b9bd5;
+    background: #f0f7ff;
+}
+
+/* ===== Tab 内容 ===== */
+.tab-content {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+}
+.tab-pane {
+    display: none;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+    animation: fadeIn 0.25s ease;
+}
+.tab-pane.active {
+    display: block;
+}
+/* 在线编辑分页用纵向 flex，让表格填满剩余高度 */
+#tab4.active {
+    display: flex;
+}
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+.tab-pane h2 {
+    font-size: 22px;
+    font-weight: 500;
+    color: #1a2639;
+    margin-bottom: 20px;
+}
+
+/* ===== 上传区域 ===== */
+.upload-area {
+    border: 2px dashed #c5cdd8;
+    border-radius: 16px;
+    padding: 28px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: #f8faff;
+    margin-bottom: 12px;
+}
+.upload-area:hover {
+    border-color: #5b9bd5;
+    background: #eef4fc;
+}
+.upload-area.dragover {
+    border-color: #2d6a9f;
+    background: #dce6f5;
+}
+.upload-area p {
+    font-size: 15px;
+    color: #3a4b5e;
+    margin-bottom: 6px;
+}
+.upload-area input[type="file"] {
+    display: none;
+}
+.upload-area span {
+    display: block;
+    margin-top: 8px;
+    font-size: 14px;
+    color: #2d6a9f;
+}
+
+.data-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+/* ===== 按钮 ===== */
+.action-bar {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin: 12px 0;
+}
+button {
+    padding: 10px 26px;
+    border: none;
+    border-radius: 30px;
+    background: linear-gradient(135deg, #5b9bd5, #3a7bb5);
+    color: #fff;
+    font-size: 15px;
+    cursor: pointer;
+    transition: all 0.2s;
+    box-shadow: 0 4px 12px rgba(91, 155, 213, 0.2);
+}
+button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 20px rgba(91, 155, 213, 0.3);
+}
+button:disabled {
+    opacity: 0.6;
+    transform: none;
+    cursor: not-allowed;
+}
+button.danger {
+    background: linear-gradient(135deg, #d97a7a, #b55a5a);
+}
+/* 一键点检：主按钮，颜色与分步按钮区分开 */
+button.primary {
+    background: linear-gradient(135deg, #3fae7a, #2e8f62);
+    box-shadow: 0 4px 12px rgba(63, 174, 122, 0.25);
+}
+button.primary:hover {
+    box-shadow: 0 8px 20px rgba(63, 174, 122, 0.35);
+}
+/* 分步按钮之间的小竖线 */
+.bar-sep {
+    width: 1px;
+    align-self: stretch;
+    margin: 4px 6px;
+    background: #d8e2ec;
+}
+.tip-line {
+    margin: 0 0 4px;
+    font-size: 12.5px;
+    color: #6a7a8e;
+}
+.muted {
+    color: #6a7a8e;
+    font-size: 12.5px;
+}
+button.secondary {
+    background: #6c7a8e;
+}
+
+/* ===== 结果框 ===== */
+.result-box {
+    background: #f5f9ff;
+    border-radius: 16px;
+    padding: 20px 24px;
+    margin-top: 20px;
+    border-left: 5px solid #5b9bd5;
+}
+.text-block {
+    background: #fff;
+    padding: 12px 16px;
+    border-radius: 10px;
+    margin-bottom: 12px;
+    white-space: pre-wrap;
+    line-height: 1.7;
+    color: #1e2a3a;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+}
+
+/* ===== 在线编辑工具栏（功能移除，样式一并删除） ===== */
+
+/* ===== 响应式 ===== */
+@media (max-width: 900px) {
+    .app-wrapper { flex-direction: column; }
+    .sidebar { width: 100%; }
+    .data-grid { grid-template-columns: 1fr; }
+    #textBlocks { grid-template-columns: 1fr; }
+}
+
+/* ===== 系统标题 ===== */
+.system-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1a2639;
+    margin-bottom: 16px;
+    padding-bottom: 10px;
+    border-bottom: 2px solid #e2e8f0;
+}
+
+/* ===== 结果区段落标题 ===== */
+#textBlocks {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px 20px;
+    align-items: start;
+}
+.text-block-item {
+    min-width: 0;
+}
+.text-block-item.full-row {
+    grid-column: 1 / -1;  /* 点评表A独占整行 */
+}
+#textBlocks h5, #staticTextBlocks h5 {
+    font-size: 14px;
+    color: #3a7bb5;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+#textBlocks h5 {
+    margin: 0 0 4px 0;
+}
+#staticTextBlocks h5 {
+    margin: 12px 0 4px 0;
+}
+#staticTextBlocks h5:first-child {
+    margin-top: 0;
+}
+
+/* ===== 一键复制按钮 ===== */
+.copy-btn {
+    padding: 4px 16px;
+    font-size: 13px;
+    border-radius: 20px;
+    background: linear-gradient(135deg, #7fb3e0, #5b9bd5);
+    box-shadow: none;
+}
+.copy-btn:hover {
+    transform: none;
+    box-shadow: 0 2px 8px rgba(91, 155, 213, 0.25);
+}
